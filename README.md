@@ -1,0 +1,32 @@
+# Stock analyzer
+
+Type a ticker, get a full analysis page. Runs locally; data from Yahoo Finance.
+
+    pip install -r requirements.txt
+    python app.py          # open http://localhost:5000
+    DEMO=1 python app.py   # simulated data, works offline
+
+Tickers use Yahoo format: AAPL, TSLA, VOD.L (London), SAP.DE, ^GSPC, BTC-USD.
+
+## Features
+- **Live price** (polled every 5 s, flashes green/red; some exchanges are delayed ~15 min)
+- **Chart**: candles or line, 3M-5Y, SMA 20/50/200, Bollinger, support/resistance, Fibonacci, forecast fan; panels for volume, RSI, MACD, Stochastic, ADX, OBV; hover tooltip
+- **Verdict**: blends technical (55%), fundamental (30%), news (15%), each with its reasons
+- **Forecast**: Monte Carlo range, chance of +10% / -10%, walk-forward accuracy check
+- **Technical tab**: RSI, Stochastic, Williams %R, CCI, MACD, ADX, ATR, levels, Fibonacci, candlestick patterns, volume
+- **Fundamentals tab**: valuation, profitability, growth, health ratios, Graham / DCF / analyst fair value, analyst targets
+- **News tab**: headlines with sentiment
+- **Compare**: up to 6 stocks vs SPY, beta, Sharpe, correlation heatmap
+- **Watchlist & alerts**: live table, price alerts with browser notification (saved in your browser)
+- **Portfolio**: live P/L, volatility, diversification, risk share per holding, concentration warnings
+- **Screener**: preset or custom lists, filters (oversold, trend, buy signals), sortable
+- **Tools**: position-size calculator, CSV and JSON export, shareable links (`/#AAPL`)
+
+## Files
+`app.py` API · `analysis.py` indicators, forecast, signal · `fundamentals.py` · `news.py` · `portfolio.py` · `data.py` data and live quotes · `static/` UI
+
+## Limits
+Price-based models have little edge on direction; the app shows its own hit rate. Fair-value models swing with inputs. News scoring is a simple word list. Educational tool, not financial advice.
+
+## Next ideas
+Server-side email/push alerts, FinBERT news model, earnings calendar, options data, saved portfolios in a database, user login, deploy to a cloud host.

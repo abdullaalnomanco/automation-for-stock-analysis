@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stock analyzer</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <h1>Stock analyzer</h1>
+    <form class="search" id="form" autocomplete="off">
+      <label for="ticker" class="sub" style="position:absolute;left:-9999px">Ticker symbol</label>
+      <input id="ticker" class="tk" placeholder="Ticker, e.g. AAPL, TSLA, VOD.L" maxlength="12" required>
+      <label for="horizon" class="sub" style="position:absolute;left:-9999px">Forecast horizon</label>
+      <select id="horizon"><option value="10">10 days</option><option value="30" selected>30 days</option><option value="60">60 days</option><option value="90">90 days</option></select>
+      <button class="btn" id="go" type="submit">Analyze</button>
+    </form>
+  </header>
+  <div class="row" id="chips"></div>
+  <div id="msg" class="row" style="display:grid;gap:8px"></div>
+
+  <nav class="tabs" role="tablist" id="tabs">
+    <button class="tab" role="tab" data-tab="analyze" aria-selected="true">Analyze</button>
+    <button class="tab" role="tab" data-tab="compare" aria-selected="false">Compare</button>
+    <button class="tab" role="tab" data-tab="watchlist" aria-selected="false">Watchlist &amp; alerts</button>
+    <button class="tab" role="tab" data-tab="portfolio" aria-selected="false">Portfolio</button>
+    <button class="tab" role="tab" data-tab="screener" aria-selected="false">Screener</button>
+  </nav>
+
+  <!-- ANALYZE -->
+  <main id="tab-analyze">
+    <div id="empty" class="panel sub">Enter a ticker above, or pick one of the examples, to see the live price, technical and fundamental analysis, forecast, news sentiment and next steps.</div>
+    <div id="out" hidden style="display:grid;gap:14px">
+      <section class="panel">
+        <div class="row" style="justify-content:space-between;align-items:flex-start">
+          <div>
+            <div class="sub" id="name"></div>
+            <div class="quote"><span class="px num" id="price"></span><span class="num" id="chg"></span></div>
+            <div class="live"><span class="dot" id="dot"></span><span id="livetxt">live</span></div>
+          </div>
+          <div class="row">
+            <button class="btn ghost sm" id="addwatch" type="button">+ Watchlist</button>
+            <button class="btn ghost sm" id="csv" type="button">Download CSV</button>
+            <button class="btn ghost sm" id="json" type="button">Download report</button>
+            <button class="btn ghost sm" id="link" type="button">Copy link</button>
+          </div>
+        </div>
+      </section>
+
+      <div class="sub-tabs" role="tablist" id="subtabs">
+        <button class="tab" role="tab" data-sub="overview" aria-selected="true">Overview</button>
+        <button class="tab" role="tab" data-sub="technical" aria-selected="false">Technical</button>
+        <button class="tab" role="tab" data-sub="fundamentals" aria-selected="false">Fundamentals</button>
+        <button class="tab" role="tab" data-sub="news" aria-selected="false">News</button>
+      </div>
+
+      <div id="sub-overview" style="display:grid;gap:14px">
+        <div class="grid">
+          <section class="panel">
+            <div class="toolbar" id="chartbar"></div>
+            <div class="charts" id="charts"></div>
+            <div class="legend" id="legend"></div>
+          </section>
+          <aside class="panel verdict">
+            <h2 style="margin:0">Overall verdict</h2>
+            <div class="label" id="label"></div>
+            <div><div class="meter"><b id="needle"></b></div>
+              <div class="sub" style="display:flex;justify-content:space-between;margin-top:4px"><span>Sell</span><span>Buy</span></div></div>
+            <div class="parts" id="parts"></div>
+            <div class="kv num" id="fc"></div>
+            <p class="banner" id="caution" hidden style="margin:0;font-size:.82rem"></p>
+            <p class="fine" style="margin:0">Rule-based scores from trend, momentum, fundamentals, news and a simulation. Not advice; it can be wrong.</p>
+          </aside>
+        </div>
+        <div class="cols">
+          <section class="panel"><h2>Why the technical score says this</h2><ul class="reasons" id="reasons"></ul></section>
+          <section class="panel"><h2>Risk</h2><div class="kv num" id="risk"></div></section>
+          <section class="panel"><h2>How reliable is this model?</h2><div class="kv num" id="bt"></div><p class="fine" id="btnote" style="margin-bottom:0"></p></section>
+        </div>
+        <section class="panel"><h2>What you could do next</h2><div class="steps" id="steps"></div></section>
+        <section class="panel"><h2>Position size calculator</h2>
+          <div class="form-row">
+            <label>Portfolio size<input id="ps-port" type="number" value="10000" min="1"></label>
+            <label>Risk per trade (%)<input id="ps-risk" type="number" value="1" min="0.1" step="0.1"></label>
+            <label>Entry price<input id="ps-entry" type="number" step="0.01"></label>
+            <label>Stop price<input id="ps-stop" type="number" step="0.01"></label>
+          </div>
+          <div class="kv num" id="ps-out" style="margin-top:12px"></div>
+        </section>
+      </div>
+
+      <div id="sub-technical" hidden style="display:grid;gap:14px">
+        <div class="cols">
+          <section class="panel"><h2>Oscillators &amp; trend</h2><div class="kv num" id="ind"></div></section>
+          <section class="panel"><h2>Support &amp; resistance</h2><div class="kv num" id="sr"></div><p class="fine" id="srnote"></p></section>
+          <section class="panel"><h2>Fibonacci retracement</h2><div class="kv num" id="fib"></div><p class="fine" id="fibnote"></p></section>
+          <section class="panel"><h2>Recent candlestick patterns</h2><div id="pat"></div></section>
+          <section class="panel"><h2>Volume</h2><div class="kv num" id="vol"></div></section>
+        </div>
+      </div>
+
+      <div id="sub-fundamentals" hidden style="display:grid;gap:14px"></div>
+      <div id="sub-news" hidden style="display:grid;gap:14px"></div>
+      <p class="fine">Educational tool. Past prices do not predict future prices. Nothing here is financial advice; consider a licensed adviser before investing.</p>
+    </div>
+  </main>
+
+  <!-- COMPARE -->
+  <section id="tab-compare" hidden style="display:grid;gap:14px">
+    <div class="panel">
+      <form class="row" id="cmpform"><input id="cmp-t" class="tk" style="flex:1 1 260px" value="AAPL, MSFT, NVDA" aria-label="Tickers to compare">
+        <select id="cmp-p" aria-label="Period"><option value="6mo">6 months</option><option value="1y">1 year</option><option value="2y" selected>2 years</option><option value="5y">5 years</option></select>
+        <button class="btn">Compare</button></form>
+      <p class="fine" style="margin-bottom:0">2 to 6 tickers, indexed to 100 at the start. The benchmark (SPY) is dashed.</p>
+    </div>
+    <div id="cmp-out" hidden style="display:grid;gap:14px"></div>
+  </section>
+
+  <!-- WATCHLIST -->
+  <section id="tab-watchlist" hidden style="display:grid;gap:14px">
+    <div class="panel">
+      <form class="row" id="wlform"><input id="wl-t" class="tk" placeholder="Add ticker" maxlength="12" aria-label="Add ticker to watchlist"><button class="btn">Add</button></form>
+      <div class="tablewrap" style="margin-top:12px"><table id="wltable"></table></div>
+      <div class="live" style="margin-top:8px"><span class="dot" id="wldot"></span><span id="wltime">live</span></div>
+    </div>
+    <div class="panel">
+      <h2>Price alerts</h2>
+      <form class="form-row" id="alform">
+        <label>Ticker<input id="al-t" class="tk" maxlength="12" required></label>
+        <label>When price is<select id="al-d"><option value="above">at or above</option><option value="below">at or below</option></select></label>
+        <label>Price<input id="al-p" type="number" step="0.01" required></label>
+        <button class="btn">Add alert</button>
+      </form>
+      <div id="alerts" style="margin-top:12px"></div>
+      <p class="fine" style="margin-bottom:0">Alerts are checked while this page is open and saved in your browser. For alerts when the page is closed you would add a server job and email or push notifications.</p>
+    </div>
+  </section>
+
+  <!-- PORTFOLIO -->
+  <section id="tab-portfolio" hidden style="display:grid;gap:14px">
+    <div class="panel">
+      <h2>Holdings</h2>
+      <div class="tablewrap"><table id="pftable"></table></div>
+      <form class="form-row" id="pfform" style="margin-top:12px">
+        <label>Ticker<input id="pf-t" class="tk" maxlength="12" required></label>
+        <label>Shares<input id="pf-s" type="number" step="any" min="0" required></label>
+        <label>Average buy price<input id="pf-c" type="number" step="any" min="0"></label>
+        <button class="btn">Add holding</button>
+      </form>
+      <div class="row" style="margin-top:10px"><button class="btn" id="pfrun" type="button">Analyze portfolio</button></div>
+    </div>
+    <div id="pf-out" hidden style="display:grid;gap:14px"></div>
+  </section>
+
+  <!-- SCREENER -->
+  <section id="tab-screener" hidden style="display:grid;gap:14px">
+    <div class="panel">
+      <div class="row">
+        <select id="sc-u" aria-label="Stock universe"></select>
+        <input id="sc-c" class="tk" placeholder="or your own: AAPL, MSFT, ..." style="flex:1 1 220px" aria-label="Custom tickers">
+        <button class="btn" id="sc-go" type="button">Scan</button>
+      </div>
+      <div class="toolbar" id="sc-filters"></div>
+      <div id="sc-note" class="sub"></div>
+      <div class="tablewrap"><table id="sctable"></table></div>
+    </div>
+  </section>
+</div>
+<script src="/static/app.js"></script>
+<script src="/static/tools.js"></script>
+</body>
+</html>

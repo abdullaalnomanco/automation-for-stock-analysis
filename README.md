@@ -30,3 +30,10 @@ Price-based models have little edge on direction; the app shows its own hit rate
 
 ## Next ideas
 Server-side email/push alerts, FinBERT news model, earnings calendar, options data, saved portfolios in a database, user login, deploy to a cloud host.
+
+## Deploy on Render (free)
+1. Sign in at render.com with GitHub.
+2. New > Blueprint (or Web Service) > pick this repo. `render.yaml` sets everything.
+3. Deploy. The free plan sleeps when idle, so the first load can take ~30 s.
+
+Start command: `gunicorn app:app --workers 1 --threads 8 --timeout 120 --bind 0.0.0.0:$PORT`

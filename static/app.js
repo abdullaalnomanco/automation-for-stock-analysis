@@ -79,7 +79,10 @@ async function analyze() {
 
 function renderAll() {
   const a = S.a;
-  if (a.demo) banner(`Demo data: live prices could not be fetched, so ${a.ticker} is simulated (including the live ticks). Run the app with internet access for real quotes.`);
+  if (a.demo) banner(`Showing simulated data for ${a.ticker}: no market-data source answered. ` +
+    Object.entries(a.data_errors || {}).map(([k, v]) => `${k}: ${v}`).join(" | ") +
+    ` Fix: set a free TWELVEDATA_API_KEY (and optionally FINNHUB_API_KEY) on your host. Open /api/health to test each source.`);
+  else if (a.source && a.source !== "yahoo") banner(`Prices from ${a.source}. Fundamentals and news need Yahoo, so they may be limited.`, "ok");
   $("name").textContent = (a.name && a.name !== a.ticker ? a.name + " · " : "") + `${a.ticker} · daily data to ${a.as_of}`;
   renderHeader();
   renderOverview(); renderTechnical(); renderFundamentals(); renderNews(); renderCalc();
@@ -102,7 +105,7 @@ function renderHeader() {
   const ch = price - prev;
   $("chg").innerHTML = `<span class="${cls(ch)}">${ch >= 0 ? "+" : ""}${fmt(ch)} (${sgn(price / prev - 1, 2)})</span> <span class="sub">today</span>` +
     (a.change_1y != null ? ` · <span class="${cls(a.change_1y)}">${sgn(a.change_1y)}</span> <span class="sub">1 year</span>` : "");
-  $("livetxt").textContent = q ? `${q.demo ? "simulated ticks" : "live"} · ${q.time}` : "connecting…";
+  $("livetxt").textContent = q ? `${q.demo ? "simulated ticks" : q.delayed ? "last close (no live feed)" : "live · " + q.source} · ${q.time}` : "connecting…";
   $("dot").classList.toggle("off", !q);
 }
 

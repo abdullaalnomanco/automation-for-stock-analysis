@@ -105,10 +105,17 @@ def analyze(ticker: str):
         "levels": A.support_resistance(d), "fibonacci": A.fibonacci(d), "patterns": A.candle_patterns(d),
         "volume": A.volume_state(d), "fundamentals": fund, "news": nws,
         "strategy_backtest": bt, "forecast_backtest": fcbt, "suggestions": tips,
+        "source": data.SOURCE.get(ticker), "data_errors": dict(data.ERRORS) if demo else {},
     }
     payload = clean(payload)
     _cache[key] = (time.time(), payload)
     return jsonify(payload)
+
+
+@app.get("/api/health")
+def health():
+    """Open this URL on your deployed site to see which data providers work."""
+    return jsonify(data.diagnose(request.args.get("ticker", "AAPL").upper()))
 
 
 @app.get("/api/quote/<ticker>")

@@ -37,3 +37,14 @@ Server-side email/push alerts, FinBERT news model, earnings calendar, options da
 3. Deploy. The free plan sleeps when idle, so the first load can take ~30 s.
 
 Start command: `gunicorn app:app --workers 1 --threads 8 --timeout 120 --bind 0.0.0.0:$PORT`
+
+## Data sources and API keys
+Prices come from Yahoo first. Cloud hosts like Render are often blocked by Yahoo, so add free keys as environment variables:
+
+| Variable | Where to get it | Used for |
+|---|---|---|
+| `TWELVEDATA_API_KEY` | twelvedata.com (free: 800 calls/day, 8/min) | price history, backup quotes |
+| `FINNHUB_API_KEY` | finnhub.io (free: 60 calls/min) | live US quotes |
+
+Open `/api/health` on your site to see which sources work. If none do, the app shows simulated data and a banner with the reason.
+Fundamentals and news come from Yahoo only. The screener scans many stocks, so on the Twelve Data free limit use short lists.

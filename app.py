@@ -33,6 +33,23 @@ def clean(x):
     return x
 
 
+ALIASES = {"NVIDIA": "NVDA", "NVDIA": "NVDA", "GOOGLE": "GOOGL", "ALPHABET": "GOOGL", "FACEBOOK": "META",
+           "TESLA": "TSLA", "APPLE": "AAPL", "MICROSOFT": "MSFT", "AMAZON": "AMZN", "NETFLIX": "NFLX",
+           "AMD": "AMD", "INTEL": "INTC", "DISNEY": "DIS", "COCACOLA": "KO", "PAYPAL": "PYPL", "UBER": "UBER"}
+
+
+@app.errorhandler(data.DataUnavailable)
+def no_data(e):
+    hint = ALIASES.get(e.ticker)
+    msg = f"No market data found for {e.ticker}."
+    msg += (f" Did you mean {hint}?" if hint else
+            " Check the spelling: use the ticker symbol (Nvidia is NVDA, Apple is AAPL, Vodafone London is VOD.L).")
+    real = {k: v for k, v in e.reasons.items() if "not set" not in v}
+    if real:
+        msg += " Sources said: " + " | ".join(f"{k}: {v}" for k, v in real.items())
+    return jsonify(error=msg, reasons=e.reasons, suggestion=hint), 404
+
+
 def valid(t: str) -> bool:
     return bool(TICKER_RE.fullmatch(t))
 
@@ -105,7 +122,7 @@ def analyze(ticker: str):
         "levels": A.support_resistance(d), "fibonacci": A.fibonacci(d), "patterns": A.candle_patterns(d),
         "volume": A.volume_state(d), "fundamentals": fund, "news": nws,
         "strategy_backtest": bt, "forecast_backtest": fcbt, "suggestions": tips,
-        "source": data.SOURCE.get(ticker), "data_errors": dict(data.ERRORS) if demo else {},
+        "source": data.SOURCE.get(ticker), "data_errors": {},
     }
     payload = clean(payload)
     _cache[key] = (time.time(), payload)

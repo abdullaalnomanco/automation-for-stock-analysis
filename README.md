@@ -46,5 +46,5 @@ Prices come from Yahoo first. Cloud hosts like Render are often blocked by Yahoo
 | `TWELVEDATA_API_KEY` | twelvedata.com (free: 800 calls/day, 8/min) | price history, backup quotes |
 | `FINNHUB_API_KEY` | finnhub.io (free: 60 calls/min) | live US quotes |
 
-Open `/api/health` on your site to see which sources work. If none do, the app shows simulated data and a banner with the reason.
+Open `/api/health` on your site to see which sources work. If none do, the app shows an error with the reason. It never shows invented prices unless you start it with `DEMO=1` (for offline testing). A mistyped ticker gets a "did you mean" button (for example NVDIA suggests NVDA).
 Fundamentals and news come from Yahoo only. The screener scans many stocks, so on the Twelve Data free limit use short lists.

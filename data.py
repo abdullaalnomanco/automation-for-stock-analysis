@@ -25,6 +25,14 @@ FH_KEY = os.environ.get("FINNHUB_API_KEY", "").strip()
 HTTP_TIMEOUT = 10
 PERIOD_ROWS = {"6mo": 126, "1y": 252, "2y": 504, "5y": 1260}
 
+class DataUnavailable(Exception):
+    """No provider could supply data for this symbol (typo, delisted, or all sources down)."""
+
+    def __init__(self, ticker: str, reasons: dict[str, str]):
+        self.ticker, self.reasons = ticker, reasons
+        super().__init__(f"No market data found for {ticker}.")
+
+
 ERRORS: dict[str, str] = {}      # provider -> last error message
 SOURCE: dict[str, str] = {}      # ticker -> provider that supplied its history
 _prices: dict[str, tuple[float, tuple]] = {}
@@ -92,7 +100,7 @@ def load_prices(ticker: str, period: str = "5y"):
     if hit and time.time() - hit[0] < (TTL_FAIL if hit[1][2] else TTL_OK):
         return hit[1]
 
-    result = None
+    result, reasons = None, {}
     if not FORCE_DEMO:
         for name, fn in HIST_PROVIDERS:
             try:
@@ -105,7 +113,10 @@ def load_prices(ticker: str, period: str = "5y"):
                 break
             except Exception as exc:
                 _err(name, exc)
+                reasons[name] = ERRORS[name]
     if result is None:
+        if not FORCE_DEMO:  # never show invented prices unless DEMO=1 was set on purpose
+            raise DataUnavailable(ticker, reasons)
         SOURCE[ticker] = "demo"
         result = (A.synthetic_prices(ticker), {}, True, ticker, None)
     _prices[key] = (time.time(), result)

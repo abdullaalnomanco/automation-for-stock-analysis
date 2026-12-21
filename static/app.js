@@ -15,7 +15,7 @@ const store = {
 async function api(path, opts) {
   const r = await fetch(path, opts);
   const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(j.error || "Request failed");
+  if (!r.ok) { const e = new Error(j.error || "Request failed"); e.suggestion = j.suggestion; throw e; }
   return j;
 }
 const kv = (el, rows) => el.innerHTML = rows.map(([k, v, c]) => `<span>${k}</span><span class="${c || ""}">${v}</span>`).join("");
@@ -73,8 +73,14 @@ async function analyze() {
     $("empty").hidden = true; $("out").hidden = false;
     renderAll();
     pollLive();
-  } catch (e) { banner(e.message, "err"); }
-  finally { $("go").disabled = false; $("go").textContent = "Analyze"; }
+  } catch (e) {
+    const b = banner(e.message, "err");
+    if (e.suggestion) {
+      const btn = document.createElement("button");
+      btn.type = "button"; btn.className = "btn sm"; btn.style.marginLeft = "10px"; btn.textContent = `Analyze ${e.suggestion}`;
+      btn.onclick = () => openTicker(e.suggestion); b.appendChild(btn);
+    }
+  } finally { $("go").disabled = false; $("go").textContent = "Analyze"; }
 }
 
 function renderAll() {
